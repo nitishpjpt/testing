@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "Easy2Get",
+    "slug": "easy2get",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/easy2get-logo.png",
+    "scheme": "easy2get",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/easy2get-logo.png"
+      
+      },
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false,
+      "package": "com.hyperdev95.easy2get"
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/easy2get-logo.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/easy2get-logo.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff",
+          "dark": {
+            "backgroundColor": "#000000"
+          }
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
