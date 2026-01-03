@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { View, Text, TouchableOpacity, ScrollView } from "react-native";
 import { MaterialCommunityIcons, Feather, Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -6,10 +6,24 @@ import { useAuth } from "../context/AuthContext";
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const { user, logout, loading } = useAuth();
 
-  const { user, logout } = useAuth();
+  // While restoring auth → show loader
+  if (loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <Text>Loading profile...</Text>
+      </View>
+    );
+  }
 
-  if (!user) return null;
+  // If user not logged in → redirect
+  if (!user) {
+    useEffect(() => {
+      router.replace("/index");
+    }, []);
+    return null;
+  }
 
   return (
     <ScrollView
@@ -19,20 +33,19 @@ export default function ProfileScreen() {
       {/* Header */}
       <View style={{ padding: 20 }}>
         <Text style={{ fontSize: 26, fontWeight: "700", color: "#000" }}>
-          {user?.name || "User"}
+          {user.name}
         </Text>
 
         <Text style={{ fontSize: 16, color: "#666", marginTop: 4 }}>
-          {user?.email}
+          {user.email}
         </Text>
 
-        {/* Edit icon */}
         <TouchableOpacity style={{ position: "absolute", right: 20, top: 25 }}>
           <Feather name="edit-2" size={20} color="#000" />
         </TouchableOpacity>
       </View>
 
-      {/* Top Cards Grid */}
+      {/* Cards */}
       <View
         style={{
           flexDirection: "row",
@@ -45,27 +58,23 @@ export default function ProfileScreen() {
           label="My bookings"
           onPress={() => router.push("/my-bookings")}
         />
-
         <ProfileCard icon="fridge-outline" label="Native devices" />
         <ProfileCard icon="headphones" label="Help & support" />
       </View>
 
-      {/* List Items */}
+      {/* Menu */}
       <View style={{ marginTop: 25 }}>
         <ProfileItem icon="file-document" label="My Plans" />
         <ProfileItem icon="wallet-outline" label="Wallet" />
         <ProfileItem icon="account-star-outline" label="Plus membership" />
         <ProfileItem icon="star-outline" label="My rating" />
         <ProfileItem icon="map-marker-outline" label="Manage addresses" />
-        <ProfileItem
-          icon="credit-card-outline"
-          label="Manage payment methods"
-        />
+        <ProfileItem icon="credit-card-outline" label="Payment methods" />
         <ProfileItem icon="cog-outline" label="Settings" />
         <ProfileItem icon="information-outline" label="About UC" />
       </View>
 
-      {/* Refer & Earn Card */}
+      {/* Refer Card */}
       <View
         style={{
           backgroundColor: "#eee6ff",
@@ -75,11 +84,11 @@ export default function ProfileScreen() {
           borderRadius: 16,
         }}
       >
-        <Text style={{ fontSize: 18, fontWeight: "700", color: "#000" }}>
+        <Text style={{ fontSize: 18, fontWeight: "700" }}>
           Refer & earn ₹100
         </Text>
         <Text style={{ color: "#444", marginTop: 6 }}>
-          Get ₹100 when your friend completes their first booking
+          Get ₹100 when your friend completes first booking
         </Text>
 
         <TouchableOpacity
@@ -92,24 +101,25 @@ export default function ProfileScreen() {
             alignItems: "center",
           }}
         >
-          <Text style={{ color: "#fff", fontWeight: "600" }}>Refer now</Text>
+          <Text style={{ color: "#fff", fontWeight: "600" }}>
+            Refer now
+          </Text>
         </TouchableOpacity>
       </View>
 
       {/* Logout */}
       <TouchableOpacity
+        onPress={async () => {
+          await logout();
+          router.replace("/login");
+        }}
         style={{
           marginTop: 30,
           marginHorizontal: 20,
           paddingVertical: 14,
           borderRadius: 12,
-          backgroundColor: "#fff",
           borderWidth: 1,
           borderColor: "#ff4d4d",
-        }}
-        onPress={async () => {
-          await logout();
-          router.replace("/");
         }}
       >
         <Text
@@ -124,7 +134,6 @@ export default function ProfileScreen() {
         </Text>
       </TouchableOpacity>
 
-      {/* Version Text */}
       <Text
         style={{
           textAlign: "center",
@@ -132,7 +141,7 @@ export default function ProfileScreen() {
           color: "#666",
         }}
       >
-        Version 7.6.28 R553
+        Version 7.6.28
       </Text>
     </ScrollView>
   );
@@ -150,22 +159,12 @@ function ProfileCard({ icon, label, onPress }) {
         paddingVertical: 25,
         borderRadius: 12,
         alignItems: "center",
-        justifyContent: "center",
         borderWidth: 1,
         borderColor: "#E5E5E5",
       }}
     >
       <MaterialCommunityIcons name={icon} size={32} color="#333" />
-      <Text
-        style={{
-          marginTop: 8,
-          textAlign: "center",
-          fontWeight: "600",
-          color: "#000",
-        }}
-      >
-        {label}
-      </Text>
+      <Text style={{ marginTop: 8, fontWeight: "600" }}>{label}</Text>
     </TouchableOpacity>
   );
 }
@@ -181,17 +180,7 @@ function ProfileItem({ icon, label }) {
       }}
     >
       <MaterialCommunityIcons name={icon} size={26} color="#333" />
-      <Text
-        style={{
-          marginLeft: 18,
-          fontSize: 16,
-          fontWeight: "500",
-          color: "#000",
-        }}
-      >
-        {label}
-      </Text>
-
+      <Text style={{ marginLeft: 18, fontSize: 16 }}>{label}</Text>
       <Ionicons
         name="chevron-forward"
         size={22}

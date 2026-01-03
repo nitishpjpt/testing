@@ -7,20 +7,21 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const loadUser = async () => {
-    try {
-      const storedUser = await SecureStore.getItemAsync("user");
-      if (storedUser) {
-        setUser(JSON.parse(storedUser));
-      }
-    } catch (e) {
-      console.log("Load user error:", e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // Load user from SecureStore on app start
   useEffect(() => {
+    const loadUser = async () => {
+      try {
+        const storedUser = await SecureStore.getItemAsync("user");
+        if (storedUser) {
+          setUser(JSON.parse(storedUser));
+        }
+      } catch (e) {
+        console.log("Load user error:", e);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     loadUser();
   }, []);
 
@@ -42,4 +43,5 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
+// Custom hook for using auth context
 export const useAuth = () => useContext(AuthContext);

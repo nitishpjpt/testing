@@ -1,17 +1,39 @@
-import React from "react";
-import { View, Text, ScrollView, TouchableOpacity } from "react-native";
+import React, { useEffect, useState } from "react";
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { useAuth } from "../context/AuthContext";
+import api from "../utils/api";
 
-export default function MyBookings() {
-  const { booking } = useLocalSearchParams();
+export default function MyBooking() {
+  const { bookingId } = useLocalSearchParams();
   const { user } = useAuth();
+  const [booking, setBooking] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const parsedBooking = booking
-    ? JSON.parse(decodeURIComponent(booking))
-    : null;
+  useEffect(() => {
+    fetchBooking();
+  }, []);
 
-  if (!parsedBooking) {
+  const fetchBooking = async () => {
+    try {
+      const res = await api.get(`${process.env.EXPO_PUBLIC_API_URL}/booking/${bookingId}`);
+      setBooking(res.data.booking);
+    } catch (error) {
+      console.log("Booking fetch error", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <View className="flex-1 justify-center items-center">
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
+
+  if (!booking) {
     return (
       <View className="flex-1 justify-center items-center">
         <Text>No booking found</Text>
@@ -34,11 +56,8 @@ export default function MyBookings() {
           Booked Services
         </Text>
 
-        {parsedBooking.items.map((item, index) => (
-          <View
-            key={index}
-            className="flex-row justify-between mb-2"
-          >
+        {booking.items.map((item, index) => (
+          <View key={index} className="flex-row justify-between mb-2">
             <Text>
               {item.name} × {item.qty}
             </Text>
@@ -57,11 +76,11 @@ export default function MyBookings() {
 
         <Text>Paid By: {user?.name}</Text>
         <Text>Email: {user?.email}</Text>
-        <Text>Payment ID: {parsedBooking.payment.paymentId}</Text>
-        <Text>Status: {parsedBooking.payment.status}</Text>
+        <Text>Payment ID: {booking.payment.paymentId}</Text>
+        <Text>Status: {booking.payment.status}</Text>
 
         <Text className="text-xl font-bold mt-2">
-          Total Paid: ₹{parsedBooking.totalAmount}
+          Total Paid: ₹{booking.totalAmount}
         </Text>
       </View>
 

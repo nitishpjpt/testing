@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -6,16 +6,18 @@ import {
   TouchableOpacity,
   Image,
   Alert,
+  ActivityIndicator,
 } from "react-native";
 import RazorpayCheckout from "react-native-razorpay";
 import axios from "axios";
 import { router } from "expo-router";
 
-import useCartStore from "../store/cartStore.js";
+import useCartStore from "../store/cartStore";
 import { useAuth } from "../context/AuthContext";
 
 export default function CartScreen() {
   const { user } = useAuth();
+  const [loading, setLoading] = useState(false);
 
   const cartItems = useCartStore((state) => state.cartItems);
   const removeFromCart = useCartStore((state) => state.removeFromCart);
@@ -35,57 +37,78 @@ export default function CartScreen() {
       return;
     }
 
-    const options = {
-      description: "Service Booking Payment",
-      image: "https://razorpay.com/favicon.png",
-      currency: "INR",
-      key: "rzp_test_RqemqoJ07B0dTv",
-      amount: totalPrice * 100,
-      name: "Easy2Get Services",
-      prefill: {
-        email: user.email,
-        contact: user.phone,
-        name: user.name,
-      },
-      theme: { color: "#0B61FF" },
-    };
+    if (!cartItems.length) {
+      Alert.alert("Cart Empty", "Please add items to cart");
+      return;
+    }
 
-    RazorpayCheckout.open(options)
-      .then(async (data) => {
-        try {
-          const res = await axios.post(
-            `${process.env.EXPO_PUBLIC_API_URL}/bookings`,
-            {
-              cartItems,
-              totalAmount: totalPrice,
-              paymentId: data.razorpay_payment_id,
-              paymentStatus: "success",
-            },
-            {
-              headers: {
-                Authorization: `Bearer ${user.token}`,
-              },
-            }
-          );
+    try {
+      setLoading(true);
 
-          clearCart();
-
-          router.push({
-            pathname: "/my-bookings",
-            params: {
-              booking: encodeURIComponent(
-                JSON.stringify(res.data.booking)
-              ),
-            },
-          });
-        } catch (err) {
-          console.log(err);
-          Alert.alert("Booking Failed", "Please contact support");
+      // 1️⃣ Create Razorpay order
+      const orderRes = await axios.post(
+        `${process.env.EXPO_PUBLIC_API_URL}/booking/create-order`,
+        { amount: totalPrice },
+        {
+          headers: {
+            Authorization: `Bearer ${user.token}`,
+          },
         }
-      })
-      .catch(() => {
-        Alert.alert("Payment Failed", "Transaction cancelled");
-      });
+      );
+
+      const order = orderRes.data;
+
+      // 2️⃣ Razorpay options
+      const options = {
+        key: process.env.EXPO_PUBLIC_RAZORPAY_KEY, // ✅ ENV
+        amount: order.amount,
+        currency: "INR",
+        name: "Easy2Get Services",
+        description: "Service Booking",
+        order_id: order.id,
+        prefill: {
+          email: user.email,
+          contact: user.phone,
+          name: user.name,
+        },
+        theme: { color: "#0B61FF" },
+      };
+
+      // 3️⃣ Open Razorpay
+      const paymentData = await RazorpayCheckout.open(options);
+
+      // 4️⃣ Verify payment + create booking
+      const verifyRes = await axios.post(
+        `${process.env.EXPO_PUBLIC_API_URL}/booking/verify`,
+        {
+          razorpay_order_id: paymentData.razorpay_order_id,
+          razorpay_payment_id: paymentData.razorpay_payment_id,
+          razorpay_signature: paymentData.razorpay_signature,
+          cartItems,
+          totalAmount: totalPrice,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${user.token}`,
+          },
+        }
+      );
+
+      if (verifyRes.data.success) {
+        clearCart();
+
+        // ✅ Navigate with bookingId
+        router.replace({
+          pathname: "/my-booking",
+          params: { bookingId: verifyRes.data.bookingId },
+        });
+      }
+    } catch (error) {
+      console.log("Payment Error:", error);
+      Alert.alert("Payment Failed", "Something went wrong");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -149,11 +172,18 @@ export default function CartScreen() {
 
         <TouchableOpacity
           onPress={handlePayment}
-          className="bg-black py-4 rounded-xl"
+          disabled={loading}
+          className={`py-4 rounded-xl ${
+            loading ? "bg-gray-400" : "bg-black"
+          }`}
         >
-          <Text className="text-white text-center text-lg font-semibold">
-            Pay with Razorpay
-          </Text>
+          {loading ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text className="text-white text-center text-lg font-semibold">
+              Pay with Razorpay
+            </Text>
+          )}
         </TouchableOpacity>
       </View>
     </View>
