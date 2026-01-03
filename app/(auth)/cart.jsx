@@ -54,7 +54,7 @@ export default function CartScreen() {
       .then(async (data) => {
         try {
           const res = await axios.post(
-            "https://urban-backend32.onrender.com/api/v1/booking",
+            `${process.env.EXPO_PUBLIC_API_URL}/bookings`,
             {
               cartItems,
               totalAmount: totalPrice,
